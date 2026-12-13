@@ -6,7 +6,7 @@ Boxes and Tic-Tac-Toe share a Cloudflare TURN relay for players whose devices ca
 
 PeerJS introduces the two browsers. They first try to exchange moves directly over WebRTC. Solo games, local games, and successful direct connections skip relay verification and use no TURN bandwidth.
 
-If the other device answers but the direct connection fails, **both players** see **Verify to connect**. Cloudflare Turnstile checks each browser for signs of automation. It can finish automatically or ask the player to tick a checkbox. Players can choose **Cancel** to stop the connection attempt. No account, email, or password is required. Moves and rematches use the established connection. A reconnect that needs fresh relay credentials triggers a new check. [Game client](relay-admission.ts) · [Verification dialog](turnstile.ts) · [Turnstile widget modes](https://developers.cloudflare.com/turnstile/concepts/widget/)
+If the other device answers but the direct connection fails, **both players** see **Verify to connect**. Cloudflare Turnstile checks each browser for signs of automation. It can finish automatically or ask the player to tick a checkbox. Players can choose **Cancel** to stop the connection attempt. No account, email, or password is required. Moves and rematches use the established connection. A reconnect that needs fresh relay credentials triggers a new check. [Game client](https://github.com/chrisawad/Tic-Tac-Toe/blob/1a57ba80bfa6e3d6fa31951dc7f350963c8d21c9/src/multiplayer/relay-admission.ts) · [Verification dialog](https://github.com/chrisawad/Tic-Tac-Toe/blob/1a57ba80bfa6e3d6fa31951dc7f350963c8d21c9/src/multiplayer/turnstile.ts) · [Turnstile widget modes](https://developers.cloudflare.com/turnstile/concepts/widget/)
 
 ## How a player gets relay access
 
@@ -34,4 +34,10 @@ The ticket and proof protect **issuance**. Once issued, the temporary TURN crede
 | TURN credential issuance | 12 per IP per minute, 120 total per rolling hour across both games |
 | Issued TURN credential | 1 hour |
 
-These limits count admissions. The Worker has **no per-game or account-wide bandwidth cutoff**. A valid credential can carry traffic throughout its lifetime, and Cloudflare meters the outbound bytes at the relay. Cloudflare currently includes 1,000 GB per month shared across Realtime TURN and SFU, then charges $0.05 per additional GB. Turnstile reduces unauthorized use, but neither verification nor the issuance limits guarantee a zero bill. [Realtime pricing](https://developers.cloudflare.com/realtime/sfu/platform/pricing/) · [TURN usage analytics](https://developers.cloudflare.com/realtime/turn/analytics/)
+## Bandwidth monitoring
+
+The shared Worker checks aggregate Cloudflare TURN and SFU outbound bytes across the most recent 31 UTC dates every five minutes. It also refreshes on demand if the stored reading expires. At **600 GB** it writes a warning to Workers Logs. At **800 GB** it pauses new relay matches and credential issuance for both games. A failed or incomplete lookup also pauses issuance. The next successful reading below 800 GB allows new connections. Direct play stays available.
+
+This requires the deployed [budget monitor](https://github.com/chrisawad/Tic-Tac-Toe/blob/main/turn-worker/budget.js), its scheduled trigger, the account ID, and a dedicated read-only Account Analytics token. See [Worker setup](https://github.com/chrisawad/Tic-Tac-Toe#connect-cloudflare-turn) for activation. Updating the web game alone does not enable monitoring.
+
+Cloudflare includes 1,000 GB per month shared across TURN and SFU and charges $0.05 per additional GB. The monitor counts decimal GB. The rolling window can include usage from the previous billing period. A reading may lag, and issued credentials can carry traffic until expiry or revocation. The cutoff cannot guarantee a zero bill. [Realtime pricing](https://developers.cloudflare.com/realtime/sfu/platform/pricing/) · [TURN usage analytics](https://developers.cloudflare.com/realtime/turn/analytics/)

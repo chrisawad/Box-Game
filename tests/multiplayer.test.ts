@@ -1,8 +1,8 @@
 import { afterEach, expect, it, vi } from "vitest";
 import { EventEmitter } from "node:events";
-import { createRoomCodes, inviteURL, readInviteCode } from "../src/multiplayer/invite";
-import { createRoomPersistence } from "../src/multiplayer/persistence";
-import { openPeerRoom } from "../src/multiplayer/room";
+import { createRoomCodes, inviteURL, readInviteCode } from "@chrisawad/multiplayer/invite";
+import { createRoomPersistence } from "@chrisawad/multiplayer/persistence";
+import { openPeerRoom } from "@chrisawad/multiplayer/room";
 
 const { register } = vi.hoisted(() => ({ register: vi.fn() }));
 vi.mock("peerjs", () => ({

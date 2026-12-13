@@ -1,0 +1,63 @@
+.room-lobby {
+  max-width: 540px;
+  margin-inline: auto;
+}
+.room-lobby h1 {
+  margin: 10px 0 20px;
+  font-size: clamp(2.15rem, 5vw, 3rem);
+  font-weight: 800;
+  letter-spacing: -.06em;
+  line-height: 1.08;
+}
+.waiting { text-align: center; }
+.waiting .room-code-label { margin: 18px 0 0; }
+.invite-qr {
+  display: block;
+  max-width: 100%;
+  width: 192px !important;
+  height: auto !important;
+  margin: 18px auto;
+  border-radius: 8px;
+  image-rendering: pixelated;
+}
+.invite-actions {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.invite-actions .plain { padding-inline: 12px; }
+#invite-feedback:not(:empty) { margin-top: 12px; }
+.waiting p,
+dialog p {
+  color: var(--muted);
+  line-height: 1.5;
+}
+.waiting-mark,
+.trophy {
+  display: grid;
+  place-items: center;
+  background: var(--selected);
+  color: var(--purple);
+  border-radius: 19px;
+  width: 60px;
+  height: 60px;
+  margin: 0 auto 18px;
+}
+.waiting-mark svg,
+.trophy svg {
+  width: 31px;
+  height: 31px;
+}
+.room-code {
+  font-size: 2.2rem;
+  letter-spacing: 0.15em;
+  display: block;
+  margin: 0 auto;
+  color: var(--purple);
+}
+.result-dialog .plain {
+  margin: 10px auto 0;
+  background: none;
+  border: 0;
+}

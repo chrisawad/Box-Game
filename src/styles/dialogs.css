@@ -1,0 +1,84 @@
+dialog {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  width: min(430px, calc(100% - 28px));
+  max-height: 88svh;
+  overflow: auto;
+  padding: 26px;
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  box-shadow: 0 22px 80px #07081180;
+  background: var(--panel);
+  color: var(--text);
+}
+dialog:modal {
+  overscroll-behavior: contain;
+}
+dialog::backdrop {
+  background: #080a15a6;
+  backdrop-filter: blur(3px);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+.dialog-head {
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 18px;
+}
+.dialog-head h2 {
+  font-size: 1.8rem;
+  font-weight: 800;
+  letter-spacing: -0.055em;
+}
+.dialog-head .round {
+  width: 38px;
+  min-height: 38px;
+}
+.rules {
+  padding-left: 23px;
+  margin: 0 0 20px;
+}
+.rules li {
+  padding-left: 4px;
+  margin-bottom: 13px;
+}
+.rules li::marker {
+  font-weight: bold;
+  color: var(--purple);
+}
+dialog p + .primary {
+  margin-top: 18px;
+}
+dialog p + p {
+  margin-top: 12px;
+}
+.result-dialog {
+  text-align: center;
+}
+.result-dialog .dialog-head {
+  justify-content: center;
+  padding-right: 25px;
+}
+.result-dialog .round {
+  position: absolute;
+  right: 12px;
+  top: 12px;
+}
+.trophy {
+  width: 78px;
+  height: 78px;
+  background: #443521;
+  color: #f2c974;
+}
+.result-score {
+  font-size: 1.2rem;
+  font-weight: 700;
+}
+.confetti {
+  position: fixed;
+  pointer-events: none;
+  inset: 0;
+  width: 100vw;
+  height: 100dvh;
+}

@@ -1,3 +1,3 @@
-import { createRoomFeedback } from "./multiplayer/feedback";
-export { RoomError, type RoomOperation } from "./multiplayer/feedback";
+import { createRoomFeedback } from "@chrisawad/multiplayer/feedback";
+export { RoomError, type RoomOperation } from "@chrisawad/multiplayer/feedback";
 export const { roomMessages, roomFailure } = createRoomFeedback(6);

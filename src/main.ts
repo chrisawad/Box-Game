@@ -1,10 +1,13 @@
+import { createComputerTurn } from "./computer-turn";
+import { renderLobby } from "./screens/lobby";
+import { onlineScreen, type Screen, type Match, type Prefs, type RoomAction } from "./screen";
+import { renderGame, canRematch, rematchHint, titleOf } from "./screens/board";
+import { renderSettings, roomFields } from "./screens/setup";
 import "./style.css";
-import { registerSW } from "virtual:pwa-register";
+import { setupUpdates } from "./update";
 import {
-  colors,
   finished,
   fresh,
-  grid,
   initials,
   other,
   place,
@@ -14,19 +17,18 @@ import {
   validState,
   type Color,
   type Mode,
-  type Pair,
   type Side,
   type Size,
   type State,
 } from "./game";
-import { boardHtml, esc, fallbackArt, frame, icon } from "./ui";
+import { esc, fallbackArt, frame, icon } from "./ui";
 import { setupInstall } from "./install";
 import { createWinCelebration } from "./celebration";
 import { createWinAudio } from "./win-audio";
-import type { OnlineView, Session } from "./online";
+import type { Session } from "./online";
 import { clearRoom, codes, roomStore, waitingHost } from "./room-storage";
-import { drawInviteQR, inviteParameter, inviteURL, shareInvite } from "./multiplayer/invite";
-import { roomFailure, roomMessages, type RoomOperation } from "./room-feedback";
+import { inviteParameter, inviteURL, shareInvite } from "@chrisawad/multiplayer/invite";
+import { roomFailure, roomMessages } from "./room-feedback";
 const { isRoomCode } = codes;
 const publicGameURL = "https://boxes.chrisawad.com/";
 const publicRoomURL = (code: string) => inviteURL(code, publicGameURL, "fragment");
@@ -51,7 +53,6 @@ function save(key: string, data: unknown) {
     /* Private browsing still supports a full match. */
   }
 }
-type Prefs = { mode: Mode; size: Size; players: Pair; sound: boolean };
 const defaults: Prefs = {
   mode: "solo",
   size: { columns: 4, rows: 4 },
@@ -64,6 +65,7 @@ const defaults: Prefs = {
 const stored = read<Prefs>("prefs");
 const prefs =
   stored &&
+  typeof stored.sound === "boolean" &&
   validSize(stored.size) &&
   ["local", "online", "solo"].includes(stored.mode) &&
   validPlayer(stored.players?.Player1) &&
@@ -71,10 +73,8 @@ const prefs =
     ? stored
     : defaults;
 const persist = () => save("prefs", prefs);
-type Match = { mode: Mode; players: Pair; state: State; last?: string };
-let match: Match | undefined,
-  view: OnlineView | undefined,
-  room: Session | undefined;
+let screen: Screen = { kind: "setup" };
+let room: Session | undefined;
 const incomingCode = inviteParameter(new URL(location.href));
 const hasInvite = incomingCode !== undefined;
 // Re-enter the normal invite flow if a link changes only this document's fragment.
@@ -87,16 +87,12 @@ const inviteVisit = hasInvite || history.state?.boxGameInvite === true;
 const resumeCode = history.state?.setupAfterUpdate ? undefined : savedMatchCode(hasInvite ? incomingCode : undefined);
 const peerSave = !history.state?.setupAfterUpdate && (resumeCode || (!hasInvite && (roomStore.readMatch() || waitingHost.read())));
 let previousMode: "solo" | "local" = prefs.mode === "local" ? "local" : "solo";
-type RoomAction = Exclude<RoomOperation, "restore" | "play">;
 let roomAction: RoomAction = hasInvite ? "join" : "create";
 if (hasInvite) prefs.mode = "online";
-let screen: "setup" | "game" | "waiting" = "setup",
-  joinCode = incomingCode && isRoomCode(incomingCode) ? incomingCode : "",
+let joinCode = incomingCode && isRoomCode(incomingCode) ? incomingCode : "",
   working = false,
   artOff: (() => void) | undefined;
-let worker: Worker | undefined,
-  timer = 0,
-  focusEdge = "",
+let focusEdge = "",
   roomGeneration = 0;
 let context: AudioContext | undefined;
 const music = createWinAudio();
@@ -171,192 +167,21 @@ dialog.addEventListener("close", () => {
 dialog.addEventListener("click", (e) => {
   if (e.target === dialog) close();
 });
-const updateButton = $<HTMLButtonElement>("#update");
-const updateKey = "box-game.update-offered";
-let updateShown = false;
-try {
-  updateShown = sessionStorage.getItem(updateKey) === import.meta.url;
-} catch {}
-function showUpdate() {
-  modal(
-    "Game update ready",
-    '<p id="update-warning">Updating will exit any active game in this tab and return you to setup. You’ll lose progress in that game.</p><div class="dialog-actions"><button class="primary" data-action="apply-update" aria-describedby="update-warning">' +
-      icon("install") + ' Update now</button><button class="plain" data-action="close" aria-describedby="update-warning" autofocus>Cancel</button></div>',
-  );
-  updateShown = true;
-  try {
-    sessionStorage.setItem(updateKey, import.meta.url);
-  } catch {}
-}
-function offerUpdate() {
-  if (inviteVisit || peerSave || working || room || match?.mode === "online" || dialog.open) return;
-  if (!updateButton.hidden && !updateShown) showUpdate();
-}
-dialog.addEventListener("close", offerUpdate);
+const applyUpdate = setupUpdates({
+  app, dialog, modal, close, leaveGame,
+  mayOffer: () => !inviteVisit && !peerSave && !working && !room && screen.kind !== "online",
+});
 const installDestinationReady = setupInstall(
   $<HTMLButtonElement>("#install"),
   dialog,
   publicGameURL,
   () => $<HTMLButtonElement>(".share-button").focus(),
 );
-function updateReady() {
-  updateButton.hidden = false;
-  offerUpdate();
-}
-const updateSW = registerSW({
-  onNeedRefresh: updateReady,
-  // If another tab updates, let this player decide when to reload.
-  onNeedReload: updateReady,
-});
-updateButton.onclick = showUpdate;
-async function applyUpdate(button: HTMLButtonElement) {
-  button.disabled = true;
-  button.textContent = "Updating…";
-  const finishUpdate = async () => {
-    if (!dialog.open || !button.isConnected) return;
-    close();
-    app.inert = true;
-    try {
-      await leaveGame();
-      history.replaceState({ ...history.state, setupAfterUpdate: true }, "");
-      try { sessionStorage.removeItem(updateKey); } catch {}
-    } finally {
-      location.reload();
-    }
-  };
-  try {
-    const registration = await navigator.serviceWorker.getRegistration();
-    if (!dialog.open || !button.isConnected) return;
-    if (!registration?.waiting) {
-      await finishUpdate();
-      return;
-    }
-    navigator.serviceWorker.addEventListener("controllerchange", finishUpdate, { once: true });
-    await updateSW();
-  } catch {
-    navigator.serviceWorker.removeEventListener("controllerchange", finishUpdate);
-    if (!dialog.open || !button.isConnected) return;
-    button.disabled = false;
-    button.textContent = "Try again";
-    const warning = $("#update-warning");
-    warning.setAttribute("role", "alert");
-    warning.textContent = "The update couldn’t finish. Try again to exit the game and update, or choose Cancel to keep playing.";
-  }
-}
-const modes = { solo: "Solo", local: "Local", online: "Online" };
-const modeHelp = {
-  solo: "Face the computer. Watch for long chains.",
-  local: "Two players share one screen and take turns.",
-};
-const names: Side[] = ["Player1", "Player2"];
-function playerInput(side: Side) {
-  const player = prefs.players[side];
-  const cpu = prefs.mode === "solo" && side === "Player2";
-  const title = cpu ? "Computer" : prefs.mode === "local"
-    ? (side === "Player1" ? "Player 1" : "Player 2") : "Your player";
-  const initialsLabel = title === "Your player" ? "Your initials" : title + " initials";
-  const swatches = Object.entries(colors).map(([name, hex]) => `
-    <label class="swatch" title="${name}" style="--ink:${hex}">
-      <input type="radio" name="color-${side}" data-color-side="${side}" value="${name}" aria-label="${name}" ${player.color === name ? "checked" : ""}>
-      <span aria-hidden="true"></span>
-    </label>`).join("");
-  return `<section class="player-card" aria-labelledby="title-${side}">
-    <div class="player-heading">
-      <h3 id="title-${side}">${title}</h3>
-      ${cpu ? "" : `<label class="initials-field" for="${side}">Initials
-        <input id="${side}" name="${side}" data-player="${side}" aria-label="${initialsLabel}" value="${esc(player.initials)}" maxlength="6" autocomplete="off" spellcheck="false"></label>`}
-    </div>
-    <fieldset class="color-picker">
-      <legend>Choose color<span id="selected-${side}" aria-hidden="true">${player.color}</span></legend>
-      <div class="swatches">${swatches}</div>
-    </fieldset>
-  </section>`;
-}
-function stepper(key: keyof Size) {
-  const n = prefs.size[key];
-  return (
-    '<div class="step"><button type="button" data-step="' +
-    key +
-    '-1" aria-label="Fewer ' +
-    key +
-    '" ' +
-    (n <= 2 ? "disabled" : "") +
-    '>−</button><span aria-label="' +
-    key +
-    '">' +
-    n +
-    '</span><button type="button" data-step="' +
-    key +
-    '+1" aria-label="More ' +
-    key +
-    '" ' +
-    (n >= 10 ? "disabled" : "") +
-    ">+</button></div>"
-  );
-}
-function boardSizeFields() {
-  return '<div class="field-head"><h3>Board size</h3><span>' +
-    prefs.size.rows * prefs.size.columns +
-    ' boxes</span></div><div class="dimensions">' +
-    stepper("columns") + "<span>×</span>" + stepper("rows") + "</div>";
-}
-const roomOptions = {
-  create: { label: "Host a game", help: "Create a private room and invite a friend by code, link, or QR code.", submit: "Create private room" },
-  join: { label: "Join a friend", help: "Enter your friend’s six-character code to join their private room.", submit: "Join room" },
-  public: { label: "Public match", help: "Find another player looking for the same board size.", submit: "Find public game" },
-};
-function roomFields() {
-  const option = roomOptions[roomAction];
-  const help = roomAction === "join" && joinCode && joinCode === incomingCode
-    ? "Your invite filled in the room code. Choose your player color and join."
-    : option.help;
-  $("#room-form").innerHTML =
-    '<p class="mode-help" id="room-help">' + help + '</p>' +
-    (roomAction === "join"
-      ? '<label class="room-code-label" for="code">Room code</label><input id="code" name="room" aria-describedby="room-help" placeholder="ABC234" maxlength="6" pattern="[A-HJ-NP-Z2-9]{6}" title="Enter the six-character room code from your friend." required autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" value="' + esc(joinCode) + '">'
-      : "") +
-    '<div class="player-list">' +
-    playerInput("Player1") + '</div>' +
-    (roomAction === "join" ? "" : boardSizeFields()) +
-    '<button class="primary" type="submit">' + option.submit + '</button>';
+function setupOptions() {
+  return { prefs, previousMode, roomAction, joinCode, incomingCode };
 }
 function settings() {
-  if (prefs.mode === "online") {
-    const resumeCode = savedMatchCode(hasInvite ? incomingCode : undefined);
-    $("#settings").innerHTML =
-      '<button type="button" class="room-back plain" data-mode="' + previousMode + '">' + icon("back") + 'All modes</button>' +
-      '<h1 id="online-title" tabindex="-1">Play online</h1><fieldset class="room-options"><legend>Room options</legend><div>' +
-      Object.entries(roomOptions).map(([value, option]) =>
-        '<label><input type="radio" name="room-action" value="' + value + '"' +
-        (value === roomAction ? " checked" : "") + '><span>' + option.label + '</span></label>',
-      ).join("") +
-      '</div></fieldset><form id="room-form" aria-labelledby="online-title"></form>' +
-      (resumeCode ? '<button class="secondary" data-action="resume-room" data-room="' + esc(resumeCode) + '">Resume room ' + esc(resumeCode) + '</button>' : "");
-    roomFields();
-    setBusy(working);
-    return;
-  }
-  $("#settings").innerHTML =
-    '<h2>New game</h2><div class="mode-tabs" role="group" aria-label="Game mode">' +
-    Object.entries(modes)
-      .map(
-        ([key, name]) =>
-          '<button data-mode="' +
-          key +
-          '" aria-pressed="' +
-          (prefs.mode === key) +
-          '">' +
-          icon(key) +
-          name +
-          "</button>",
-      )
-      .join("") +
-    '</div><p class="mode-help">' +
-    modeHelp[prefs.mode] +
-    '</p><div class="player-list">' +
-    playerInput("Player1") +
-    playerInput("Player2") + "</div>" + boardSizeFields() +
-    '<button class="primary" data-action="start">' + icon("start") + " Start game</button>";
+  renderSettings($("#settings"), setupOptions(), savedMatchCode(hasInvite ? incomingCode : undefined));
   setBusy(working);
 }
 function setBusy(value: boolean) {
@@ -367,18 +192,14 @@ function setBusy(value: boolean) {
     el.setAttribute("aria-busy", String(value));
   }
 }
-function cancelAI() {
-  clearTimeout(timer);
-  worker?.terminate();
-  worker = undefined;
-}
+const computer = createComputerTurn((state, edge) => {
+  if (screen.match?.state === state) afterMove(place(state, edge), edge);
+});
 function setup() {
-  screen = "setup";
+  screen = { kind: "setup" };
   artOff?.();
   artOff = undefined;
-  cancelAI();
-  match = undefined;
-  view = undefined;
+  computer.cancel();
   if (prefs.mode === "online") {
     $("#surface").innerHTML = '<section class="room-setup panel" aria-labelledby="online-title"><div id="settings"></div><p id="room-feedback"></p></section>';
     settings();
@@ -398,174 +219,14 @@ function setup() {
     })
     .catch(() => {});
 }
-function drawWaiting() {
-  if (!view) return;
-  screen = "waiting";
-  artOff?.();
-  artOff = undefined;
-  const r = view.room;
-  const waiting = r.status === "waiting";
-  const status = !waiting ? "This room has closed."
-    : r.public ? "Looking for a player for this board size…" : "Waiting for a friend to join…";
-  const invite = waiting ? `
-    <p class="room-code-label">Room code</p><strong class="room-code">${esc(r.code)}</strong>
-    <canvas class="invite-qr" width="384" height="384" role="img" aria-label="QR code for room ${esc(r.code)}" hidden></canvas>
-    <div class="invite-actions">
-      <button class="plain" data-action="copy-link">${icon("link")}Copy link</button>
-      <button class="plain" data-action="share-invite">${icon("share")}Share invite</button>
-    </div>
-    <p id="invite-feedback" role="status"></p>` : "";
-  $("#surface").innerHTML = `<section class="room-lobby" aria-labelledby="lobby-title">
-    <button class="plain leave-room" data-action="exit">${icon("exit")}Leave room</button>
-    <h1 id="lobby-title">Online room</h1>
-    <div class="waiting panel">
-      <div class="waiting-mark">${icon("online")}</div>
-      <p role="status">${status}</p>
-      ${view.notice ? '<p class="connection-note" role="status">' + esc(view.notice) + '</p>' : ""}
-      ${invite}
-    </div>
-  </section>`;
-  if (waiting) void showInviteQR($<HTMLCanvasElement>(".invite-qr"), publicRoomURL(r.code));
-}
-async function showInviteQR(canvas: HTMLCanvasElement, url: string) {
-  try {
-    await drawInviteQR(canvas, url, 384, 4);
-    canvas.hidden = false;
-  } catch {
-    if (canvas.isConnected) $("#invite-feedback").textContent = "The QR code couldn’t load. Use Copy link or Share invite.";
-  }
-}
-function titleOf(m: Match) {
-  const a = score(m.state, "Player1"),
-    b = score(m.state, "Player2");
-  return a === b
-    ? "It’s a tie!"
-    : m.players[a > b ? "Player1" : "Player2"].initials + " wins!";
-}
-function canRematch() {
-  if (!view) return true;
-  if (!view.connected || view.room.status !== "finished") return false;
-  const votes = view.room.rematchVotes;
-  return votes ? !votes[view.seat === "Player1" ? 0 : 1] : view.room.rematchRequester === view.seat;
-}
-function rematchHint() {
-  if (!view || view.room.status !== "finished" || !view.connected) return "";
-  const votes = view.room.rematchVotes;
-  if (!votes) return canRematch() ? "" : "Your opponent can start the rematch.";
-  const host = view.seat === "Player1";
-  if (votes[host ? 0 : 1]) return "Waiting for your opponent to play again.";
-  return votes[host ? 1 : 0] ? "Your opponent wants to play again." : "";
-}
 function game() {
-  if (!match) return;
-  const m = match,
-    s = m.state,
-    over = finished(s),
-    side = s.currentPlayer,
-    player = m.players[side],
-    total = s.board.columns * s.board.rows;
-  const opponentOffline =
-    view &&
-    !(view.seat === "Player1"
-      ? view.room.players.player2?.connected
-      : view.room.players.player1.connected);
-  const locked =
-    over ||
-    (m.mode === "solo" && side === "Player2") ||
-    !!(
-      view &&
-      (side !== view.seat ||
-        view.syncing ||
-        !view.connected ||
-        opponentOffline ||
-        view.room.status !== "active")
-    );
-  const message =
-    view?.room.status === "abandoned"
-      ? "Opponent left"
-      : view && !view.connected
-        ? "Waiting to reconnect…"
-        : over
-          ? titleOf(m)
-          : opponentOffline
-            ? "Opponent disconnected"
-            : m.mode === "solo" && side === "Player2"
-              ? "Computer is thinking…"
-              : player.initials + "’s turn";
-  const hadFocus = document.activeElement?.hasAttribute("data-edge");
-  screen = "game";
+  if (!screen.match) return;
   artOff?.();
   artOff = undefined;
-  const subtitle =
-    m.mode === "solo"
-      ? "Solo match"
-      : m.mode === "local"
-        ? "Local match"
-        : "Online · " + esc(view?.room.code ?? "");
-  const scores = names
-    .map(
-      (p) =>
-        '<div class="score ' +
-        (!over && p === side ? "active" : "") +
-        '" style="--ink:' +
-        colors[m.players[p].color] +
-        '"><i></i><div><small>' +
-        (m.mode === "solo" && p === "Player2"
-          ? "Computer"
-          : p === "Player1"
-            ? "Player 1"
-            : "Player 2") +
-        "</small><b>" +
-        esc(m.players[p].initials) +
-        "</b></div><strong>" +
-        score(s, p) +
-        "</strong></div>",
-    )
-    .join("");
-  let connection = "";
-  if (view) {
-    const abandoned = view.room.status === "abandoned";
-    const connected = view.connected && !opponentOffline && !abandoned;
-    const status = abandoned ? "Leave this room to start another game."
-      : connected ? 'Connected<span class="sr"> to opponent</span>'
-      : "Your board is saved. Play resumes when both players reconnect.";
-    const route = connected && view.route !== "unknown"
-      ? `<span class="connection-route">${view.route === "relay" ? "Via relay" : "Direct"}</span>` : "";
-    connection = `<div class="room-connection${connected ? " connected" : ""}">
-      <span class="transport">${status}</span>${route}</div>`;
-    if (view.notice) connection += `<p class="connection-note" role="status">${esc(view.notice)}</p>`;
-  }
-  const boardSize = `<span class="match-detail">${icon("grid")}${s.board.columns} × ${s.board.rows} board</span>`;
-  const turn = `<div class="turn" role="status" style="--ink:${colors[player.color]}"><i></i>${esc(message)}</div>`;
-  $("#surface").innerHTML =
-    '<div class="match-layout"><section class="match-meta panel"><div class="kicker"><span></span>' +
-    subtitle +
-    '</div>' + connection + '<h1>Scoreboard</h1><div class="scores">' +
-    scores +
-    '</div>' +
-    (view ? `<div class="room-actions">${turn}<button class="plain leave-room" data-action="exit">${icon("exit")}Leave room</button></div>` : turn + boardSize) +
-    (over && rematchHint() ? '<p class="rematch-hint" role="status">' + rematchHint() + '</p>' : "") +
-    (over && canRematch()
-      ? '<button class="primary" data-action="again">Play again</button>'
-      : "") +
-    (view ? "" : '<button class="secondary" data-action="exit">New game</button>') +
-    '</section><section class="play-area"><div class="board-space">' +
-    boardHtml(s, m.players, locked, m.last) +
-    '</div><div class="progress-row">' + (view ? boardSize : "") + '<span>' +
-    Object.keys(s.lines).length +
-    " / " +
-    grid(s.board).edges.length +
-    " lines</span><span>" +
-    (total - Object.keys(s.boxes).length) +
-    " boxes left</span></div></section></div>";
-  if (hadFocus) {
-    const b =
-      $<HTMLButtonElement>('[data-edge="' + focusEdge + '"]:not(:disabled)') ??
-      $<HTMLButtonElement>(".edge:not(:disabled)");
-    b?.focus({ preventScroll: true });
-  }
+  renderGame($("#surface"), screen.match, screen.view, focusEdge);
 }
 function result() {
+  const { match, view } = screen;
   if (!match) return;
   const m = match,
     a = score(m.state, "Player1"),
@@ -593,8 +254,8 @@ function result() {
       '</div><p class="result-score">' +
       msg +
       "</p>" +
-      '<p class="rematch-hint" role="status">' + rematchHint() + '</p>' +
-      (canRematch()
+      '<p class="rematch-hint" role="status">' + rematchHint(view) + '</p>' +
+      (canRematch(view)
         ? '<button class="primary" data-action="again">Play again</button>'
         : "") +
       '<button class="plain" data-action="close">View board</button><canvas class="confetti" aria-hidden="true"></canvas>',
@@ -607,11 +268,12 @@ function result() {
   }
 }
 function afterMove(next: State, key: string) {
-  if (!match || next === match.state) return;
+  if (screen.kind !== "local" || next === screen.match.state) return;
+  const { match } = screen;
   const captures =
     Object.keys(next.boxes).length - Object.keys(match.state.boxes).length;
-  match = { ...match, state: next, last: key };
-  save("match", match);
+  screen = { kind: "local", match: { ...match, state: next, last: key } };
+  save("match", screen.match);
   game();
   note(captures > 0);
   if (finished(next)) {
@@ -621,37 +283,18 @@ function afterMove(next: State, key: string) {
   scheduleAI();
 }
 function scheduleAI() {
-  cancelAI();
-  if (
-    !match ||
-    match.mode !== "solo" ||
-    match.state.currentPlayer !== "Player2" ||
-    finished(match.state)
-  )
-    return;
-  const state = match.state;
-  timer = window.setTimeout(() => {
-    worker = new Worker(new URL("./computer.worker.ts", import.meta.url), {
-      type: "module",
-    });
-    worker.onmessage = ({ data }) => {
-      if (match?.state === state) afterMove(place(state, data), data);
-    };
-    worker.onerror = () => {
-      void import("./computer").then(({ computerMove }) => {
-        const edge = computerMove(state);
-        if (edge && match?.state === state) afterMove(place(state, edge), edge);
-      });
-    };
-    worker.postMessage(state);
-  }, 390);
+  const { match } = screen;
+  if (match?.mode === "solo" && match.state.currentPlayer === "Player2" && !finished(match.state))
+    computer.schedule(match.state);
+  else computer.cancel();
 }
 function startLocal() {
   close();
   clearRoom();
   const players = structuredClone(prefs.players);
   if (prefs.mode === "solo") players.Player2.initials = "CPU";
-  match = { mode: prefs.mode, players, state: fresh({ ...prefs.size }) };
+  const match = { mode: prefs.mode, players, state: fresh({ ...prefs.size }) };
+  screen = { kind: "local", match };
   save("match", match);
   notify("");
   game();
@@ -696,12 +339,14 @@ async function online(
       history.replaceState({ ...history.state, boxGameInvite: true }, "", url);
     }
     session.watch((v) => {
-      const previous = view,
-        old = match,
-        r = v.room;
-      view = v;
-      if (!r.players.player2) {
-        drawWaiting();
+      if (room !== session) return;
+      const { view: previous, match: old } = screen;
+      const r = v.room;
+      screen = onlineScreen(v, old);
+      if (screen.kind === "waiting") {
+        artOff?.();
+        artOff = undefined;
+        renderLobby($("#surface"), v, publicRoomURL(r.code));
         return;
       }
       if (
@@ -710,25 +355,15 @@ async function online(
         r.status === "active"
       )
         close();
-      const diffs = old
-        ? Object.keys(r.state.lines).filter((k) => !old.state.lines[k])
-        : [];
-      match = {
-        mode: "online",
-        players: { Player1: r.players.player1, Player2: r.players.player2 },
-        state: r.state,
-        last:
-          diffs.at(-1) ??
-          (Object.keys(r.state.lines).length ? old?.last : undefined),
-      };
+      const moved = old && Object.keys(r.state.lines).some(line => !old.state.lines[line]);
       game();
       if (dialog.open && dialog.classList.contains("result-dialog")) {
         const hint = dialog.querySelector(".rematch-hint");
-        if (hint) hint.textContent = rematchHint();
+        if (hint) hint.textContent = rematchHint(v);
         const again = dialog.querySelector<HTMLButtonElement>('[data-action="again"]');
-        if (again) again.disabled = !canRematch();
+        if (again) again.disabled = !canRematch(v);
       }
-      if (diffs.length)
+      if (moved)
         note(
           !!old &&
             Object.keys(r.state.boxes).length >
@@ -748,7 +383,8 @@ async function online(
   }
 }
 async function leaveGame() {
-  cancelAI();
+  const { match } = screen;
+  computer.cancel();
   roomGeneration++;
   // Another tab may have written a different local match to the shared save.
   if (match && match.mode !== "online" && JSON.stringify(read("match")) === JSON.stringify(match))
@@ -770,7 +406,7 @@ document.addEventListener("change", (e) => {
   if (input.name === "room-action") {
     roomAction = input.value as RoomAction;
     notify("");
-    roomFields();
+    roomFields($("#room-form"), setupOptions());
   } else if (input.dataset.colorSide) {
     const side = input.dataset.colorSide as Side;
     const opponent = other(side);
@@ -837,6 +473,7 @@ document.addEventListener("click", async (e) => {
   const b = (e.target as Element).closest<HTMLButtonElement>("button");
   if (!b || b.disabled) return;
   const { action, mode, step, edge } = b.dataset;
+  const { match, view } = screen;
   unlock();
   try {
     if (mode) {
@@ -920,12 +557,15 @@ document.addEventListener("click", async (e) => {
         if (room) await room.rematch();
         else startLocal();
         break;
+      case "retry-connection":
+        room?.retryConnection();
+        break;
       case "resume-room":
         await online("restore", b.dataset.room);
         break;
       case "exit":
         if (
-          screen === "waiting" ||
+          screen.kind === "waiting" ||
           (match && finished(match.state)) ||
           view?.room.status === "abandoned"
         )
@@ -988,7 +628,7 @@ if (
   validPlayer(saved.players?.Player2) &&
   validState(saved.state)
 ) {
-  match = saved;
+  screen = { kind: "local", match: saved };
   game();
   scheduleAI();
 } else {
