@@ -12,6 +12,7 @@
     "test:e2e": "playwright test"
   },
   "dependencies": {
+    "@chrisawad/multiplayer": "github:chrisawad/Tic-Tac-Toe#1a57ba80bfa6e3d6fa31951dc7f350963c8d21c9&path:/src/multiplayer",
     "@fontsource-variable/bricolage-grotesque": "^5.2.0",
     "@fontsource-variable/dm-sans": "^5.2.0",
     "canvas-confetti": "1.9.4",

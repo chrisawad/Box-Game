@@ -1,4 +1,4 @@
-import { createAuthoritativeMultiplayer, type MatchView } from "./multiplayer/authoritative";
+import { createAuthoritativeMultiplayer, type MatchView } from "@chrisawad/multiplayer/authoritative";
 import { colors, finished, fresh, place, score, validState, type Color, type Player, type Size, type State } from "./game";
 import { roomStore } from "./room-storage";
 
@@ -18,7 +18,7 @@ export const { enter } = createAuthoritativeMultiplayer<Player, Size, State, str
   queueKey: size => size.columns + "x" + size.rows,
   settings: state => state.board,
   initial: fresh,
-  isState: (value): value is State => validState(value as State),
+  isState: validState,
   isMove: (value): value is string => typeof value === "string",
   apply: (state, edge, seat) => seat === state.currentPlayer ? place(state, edge) : state,
   revision: state => Object.keys(state.lines).length,

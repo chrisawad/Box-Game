@@ -1,2 +1,8 @@
 import { defineConfig } from "vitest/config";
-export default defineConfig({ test: { include: ["tests/**/*.test.ts"] } });
+export default defineConfig({
+  resolve: { dedupe: ["peerjs"] },
+  test: {
+    include: ["tests/**/*.test.ts"],
+    server: { deps: { inline: ["@chrisawad/multiplayer"] } },
+  },
+});

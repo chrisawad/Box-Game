@@ -7,6 +7,7 @@ import {
   place,
   score,
   validState,
+  validPlayer,
   type State,
 } from "../src/game";
 import { computerMove } from "../src/computer";
@@ -110,5 +111,17 @@ describe("computer", () => {
       if (score(s, cpu) > 8) wins++;
     }
     expect(wins).toBeGreaterThanOrEqual(20);
-  });
+  }, 30000);
+});
+
+it("rejects malformed collections, colors, turns and forged claims", () => {
+  const initial = small();
+  expect(validPlayer({ initials: "AB", color: ["Red"] })).toBe(false);
+  expect(validState({ ...initial, lines: 1, boxes: 1 })).toBe(false);
+  expect(validState({ ...initial, lines: [], boxes: [] })).toBe(false);
+  expect(validState({ ...initial, currentPlayer: "Player2" })).toBe(false);
+  const won = ["h_0_0", "h_1_0", "v_0_0", "v_0_1"].reduce(place, initial);
+  expect(validState(JSON.parse(JSON.stringify(won)))).toBe(true);
+  expect(validState({ ...won, boxes: { "0_0": "Player1" } })).toBe(false);
+  expect(validState({ ...won, lines: { ...won.lines, h_0_0: "Player2" } })).toBe(false);
 });

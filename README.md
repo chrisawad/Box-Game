@@ -10,7 +10,7 @@ Connect adjacent dots to draw a line. Completing the fourth side claims the box 
 
 The host validates moves and sends board updates to the guest. PeerJS Cloud introduces the browsers. A shared Cloudflare TURN service can relay play when a direct connection fails. The scoreboard shows the negotiated route. On Android Chrome, reopening Box Game or the original invite on the same device restores your seat and board. You can view the saved board offline. Play resumes when both players reconnect. Choosing Leave room clears your seat. An installed app can reopen a waiting host room for two hours. Both players can vote to play another round. QR codes are generated on the device.
 
-The portable multiplayer module is in [src/multiplayer](src/multiplayer/README.md). To sync it to Tic-Tac-Toe, copy that directory. Box Game supplies its board rules, queue keys and existing protocol settings in [src/online.ts](src/online.ts). The Pages build reads the public relay credential endpoint from the repository variable `TURN_WORKER_URL` and passes it to Vite as `VITE_TURN_WORKER_URL`.
+Boxes pins the [shared multiplayer package](src/multiplayer/README.md) to a specific Git revision. Box Game supplies its board rules, queue keys and existing protocol settings in [src/online.ts](src/online.ts). The Pages build reads the public relay credential endpoint from the repository variable `TURN_WORKER_URL` and passes it to Vite as `VITE_TURN_WORKER_URL`.
 
 ## Development
 

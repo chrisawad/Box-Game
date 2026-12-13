@@ -44,9 +44,10 @@ export function initials(value: string) {
     .slice(0, 3)
     .join("");
 }
-export function validSize(board: Size) {
+export function validSize(board: unknown): board is Size {
+  if (!board || typeof board !== "object" || !("columns" in board) || !("rows" in board)) return false;
   return [board?.columns, board?.rows].every(
-    (n) => Number.isInteger(n) && n >= 2 && n <= 10,
+    (n) => typeof n === "number" && Number.isInteger(n) && n >= 2 && n <= 10,
   );
 }
 export function fresh(board: Size): State {
@@ -117,33 +118,35 @@ export function place(state: State, key: string): State {
     currentPlayer: captures ? state.currentPlayer : other(state.currentPlayer),
   };
 }
-export function validState(s: State) {
-  if (
-    !s ||
-    !validSize(s.board) ||
-    !["Player1", "Player2"].includes(s.currentPlayer) ||
-    !s.lines ||
-    !s.boxes
-  )
-    return false;
-  const g = grid(s.board);
-  const owned = (v: unknown) => v === "Player1" || v === "Player2";
-  return (
-    Object.entries(s.lines).every(([k, v]) => g.byKey.has(k) && owned(v)) &&
-    Object.entries(s.boxes).every(
-      ([k, v]) => Object.hasOwn(g.cells, k) && owned(v),
-    ) &&
-    Object.entries(g.cells).every(
-      ([k, edges]) => edges.every((e) => s.lines[e]) === Boolean(s.boxes[k]),
-    )
-  );
+function record(value: unknown): value is Record<string, unknown> {
+  return !!value && typeof value === "object" && !Array.isArray(value);
 }
-export function validPlayer(p: Player) {
-  return (
-    !!p &&
-    typeof p.initials === "string" &&
-    !!p.initials &&
-    initials(p.initials) === p.initials &&
-    Object.hasOwn(colors, p.color)
-  );
+
+export function validState(value: unknown): value is State {
+  if (!record(value) || !validSize(value.board) || !record(value.lines) || !record(value.boxes)) return false;
+  // The non-numeric edge keys preserve play order across JSON and structured clone.
+  // Replay ownership in linear time, including double captures and extra turns.
+  const { byKey, cells } = grid(value.board);
+  const drawn = new Set<string>();
+  let player: Side = "Player1";
+  let captured = 0;
+  for (const [key, owner] of Object.entries(value.lines)) {
+    const edge = byKey.get(key);
+    if (!edge || owner !== player) return false;
+    drawn.add(key);
+    const before = captured;
+    for (const cell of edge.adjacent) {
+      if (!cells[cell].every(line => drawn.has(line))) continue;
+      if (value.boxes[cell] !== player) return false;
+      captured++;
+    }
+    if (captured === before) player = other(player);
+  }
+  return value.currentPlayer === player && Object.keys(value.boxes).length === captured;
+}
+
+export function validPlayer(value: unknown): value is Player {
+  return record(value) && typeof value.initials === "string" && value.initials.length > 0 &&
+    value.initials.length <= 6 && initials(value.initials) === value.initials &&
+    typeof value.color === "string" && Object.hasOwn(colors, value.color);
 }

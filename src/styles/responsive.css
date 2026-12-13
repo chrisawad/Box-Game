@@ -1,0 +1,282 @@
+@media (max-width: 760px) {
+  #app {
+    max-width: 560px;
+    padding: 0 16px;
+  }
+  header {
+    min-height: 68px;
+  }
+  #surface {
+    padding: 20px 0;
+  }
+  .setup-layout,
+  .match-layout {
+    grid-template-columns: 1fr;
+    gap: 18px;
+  }
+  .showcase {
+    min-height: 0;
+    height: 174px;
+    display: block;
+    border-radius: 20px;
+  }
+  .hero-copy {
+    position: absolute;
+    left: 0;
+    top: 50%;
+    width: 54%;
+    padding: 0 0 0 20px;
+    transform: translateY(-50%);
+  }
+  .hero-copy h1 {
+    font-size: clamp(2.5rem, 8vw, 3.7rem);
+    max-width: 4.5em;
+  }
+  .hero-copy p {
+    font-size: 0.83rem;
+    margin-top: 8px;
+    max-width: 16em;
+  }
+  .art {
+    position: absolute;
+    right: -2%;
+    top: 0;
+    bottom: 0;
+    width: 53%;
+    min-height: 0;
+  }
+  .hero-foot {
+    display: none;
+  }
+  .panel {
+    border-radius: 20px;
+    padding: 22px;
+  }
+  #settings h2 {
+    font-size: 2rem;
+    margin-bottom: 14px;
+  }
+  .mode-help {
+    margin-bottom: 18px;
+  }
+  .player-list,
+  .dimensions {
+    margin-bottom: 18px;
+  }
+  footer {
+    min-height: 55px;
+  }
+  .match-meta {
+    padding: 17px;
+  }
+  .match-meta h1 {
+    display: none;
+  }
+  .scores {
+    grid-template-columns: 1fr 1fr;
+    margin-top: 10px;
+  }
+  .score {
+    padding: 8px 10px;
+    gap: 8px;
+  }
+  .turn {
+    padding: 10px 0 0;
+  }
+  .match-meta .secondary {
+    width: auto;
+    margin: 0;
+    position: absolute;
+    right: 14px;
+    top: 9px;
+    font-size: 0.8rem;
+    min-height: 32px;
+    padding: 0 10px;
+  }
+  .match-meta {
+    position: relative;
+  }
+  .match-meta .match-detail {
+    display: inline-flex;
+    margin: 7px 10px 0 0;
+  }
+  .board-shell {
+    width: min(100%, calc((100svh - 314px) * var(--w) / var(--h)));
+    min-width: min(100%, calc(230px * var(--w) / var(--h)));
+  }
+  .play-area {
+    margin: 7px 2px 0;
+  }
+}
+.install-dialog > :not(.dialog-head):not([hidden]) { margin-top: 14px; }
+.install-dialog .dialog-head { justify-content: flex-start; }
+.install-dialog details { margin-top: 12px; }
+.install-dialog summary { cursor: pointer; }
+.install-link-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+  min-height: 50px;
+  margin-top: 8px;
+}
+.install-link-row .share-url { min-width: 0; margin: 0; }
+.install-dialog [role="status"]:empty { display: none; }
+.dialog-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 22px;
+}
+.dialog-actions .primary {
+  flex: 1 0 9rem;
+  width: auto;
+}
+@media (max-width: 600px) {
+  header { flex-wrap: wrap; gap: 4px; padding-block: 4px; }
+  header nav { gap: 3px; margin-inline-start: auto; }
+  .help-button span { display: none; }
+  header .help-button { width: 40px; padding: 0; }
+  header .share-button { gap: 5px; padding-inline: 9px; }
+}
+@media (max-width: 450px) {
+  .room-options label span {
+    padding-inline: 3px;
+    font-size: .85rem;
+  }
+  .brand {
+    font-size: 1.33rem;
+    gap: 6px;
+  }
+  .brand img { width: 32px; height: 32px; }
+  .help-button {
+    padding: 0 7px;
+    font-size: 0.88rem;
+  }
+  .round {
+    width: 40px;
+    min-height: 40px;
+  }
+}
+@media (max-width: 370px) {
+  .showcase {
+    height: 145px;
+  }
+  .panel {
+    padding: 16px;
+  }
+  .brand {
+    font-size: 1.25rem;
+  }
+  .help-button {
+    padding: 0 5px;
+  }
+  .mode-tabs button {
+    gap: 4px;
+  }
+  .player-list {
+    gap: 6px;
+  }
+  .dimensions {
+    gap: 7px;
+  }
+  .match-meta {
+    padding-top: 17px;
+  }
+}
+@media (max-height: 560px) and (min-width: 761px) {
+  header {
+    min-height: 58px;
+  }
+  #surface {
+    padding: 16px 0;
+  }
+  .showcase {
+    min-height: 440px;
+  }
+  .board-shell {
+    width: min(100%, calc((100svh - 150px) * var(--w) / var(--h)));
+  }
+  footer {
+    min-height: 46px;
+  }
+}
+@media (orientation: landscape) and (max-height: 560px) {
+  #app:has(.match-layout) {
+    max-width: 1000px;
+    height: 100dvh;
+    min-height: 0;
+    padding: env(safe-area-inset-top) max(12px, env(safe-area-inset-right))
+      env(safe-area-inset-bottom) max(12px, env(safe-area-inset-left));
+
+    header { min-height: 48px; }
+    .brand { font-size: 1.25rem; }
+    .brand img { width: 30px; height: 30px; }
+    footer { min-height: 0; padding-block: 0; }
+    #surface { flex: 1; min-height: 0; margin: 0; padding-block: 8px; }
+  }
+  .match-layout {
+    height: 100%;
+    grid-template-columns: clamp(180px, 36%, 280px) minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+    gap: clamp(10px, 2vw, 24px);
+    align-items: stretch;
+  }
+  .match-meta {
+    align-self: center;
+    max-height: 100%;
+    overflow: auto;
+    padding: 10px 12px;
+    border-radius: 16px;
+    line-height: 1.25;
+  }
+  .match-meta h1 { display: none; }
+  .scores { grid-template-columns: 1fr; gap: 4px; margin-top: 7px; }
+  .score { padding: 3px 8px; gap: 6px; border-radius: 8px; }
+  .score > i { width: 9px; height: 9px; }
+  .score > div { display: flex; align-items: baseline; gap: 6px; }
+  .score b { font-size: 1rem; }
+  .score strong { font-size: 1.25rem; }
+  .turn { padding: 6px 0 2px; }
+  .match-meta .match-detail { display: flex; margin: 0; }
+  .room-actions { margin-top: 6px; }
+  .match-meta .secondary, .match-meta .primary {
+    position: static;
+    width: 100%;
+    min-height: 44px;
+    margin: 6px 0 0;
+  }
+  .play-area {
+    display: grid;
+    grid-template-rows: minmax(0, 1fr) auto;
+    align-items: stretch;
+    margin: 0;
+  }
+  .board-space {
+    display: grid;
+    place-items: center;
+    container-type: size;
+  }
+  .board-shell {
+    --rim: 12px;
+    /* Size the grid inside its rim so rectangular boards keep square cells. */
+    --frame: calc(2 * (var(--rim) + 1px));
+    width: min(100cqw, calc((100cqh - var(--frame)) * var(--w) / var(--h) + var(--frame)));
+    min-width: 0;
+    padding: var(--rim);
+    border-radius: 14px;
+  }
+  .progress-row { margin-top: 9px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .tile {
+    animation: fill-in 0.18s ease-out;
+  }
+  @keyframes fill-in {
+    from {
+      opacity: 0.7;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+}
