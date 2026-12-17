@@ -14,8 +14,8 @@ importers:
   .:
     dependencies:
       '@chrisawad/multiplayer':
-        specifier: github:chrisawad/Tic-Tac-Toe#1a57ba80bfa6e3d6fa31951dc7f350963c8d21c9&path:/src/multiplayer
-        version: https://codeload.github.com/chrisawad/Tic-Tac-Toe/tar.gz/1a57ba80bfa6e3d6fa31951dc7f350963c8d21c9#path:/src/multiplayer(peerjs@1.5.5)(qrcode@1.5.4)
+        specifier: github:chrisawad/Tic-Tac-Toe#2bbcbc818d911da6bfd7590dccb96f2b6455c509&path:/src/multiplayer
+        version: https://codeload.github.com/chrisawad/Tic-Tac-Toe/tar.gz/2bbcbc818d911da6bfd7590dccb96f2b6455c509#path:/src/multiplayer(peerjs@1.5.5)(qrcode@1.5.4)
       '@fontsource-variable/bricolage-grotesque':
         specifier: ^5.2.0
         version: 5.3.0
@@ -587,9 +587,9 @@ packages:
     resolution: {integrity: sha512-UjI/dKmwJwT9pOszJitq2G6EObZPnsZUfdCr92z2TlF3EZK9J3EdfOKUrCzHl6wFthbzwhzl1Soc/UIwxRiq6w==}
     engines: {node: '>=6.9.0'}
 
-  '@chrisawad/multiplayer@https://codeload.github.com/chrisawad/Tic-Tac-Toe/tar.gz/1a57ba80bfa6e3d6fa31951dc7f350963c8d21c9#path:/src/multiplayer':
-    resolution: {gitHosted: true, path: /src/multiplayer, tarball: https://codeload.github.com/chrisawad/Tic-Tac-Toe/tar.gz/1a57ba80bfa6e3d6fa31951dc7f350963c8d21c9}
-    version: 1.1.0
+  '@chrisawad/multiplayer@https://codeload.github.com/chrisawad/Tic-Tac-Toe/tar.gz/2bbcbc818d911da6bfd7590dccb96f2b6455c509#path:/src/multiplayer':
+    resolution: {gitHosted: true, integrity: sha512-fmX9Runhci5F800DO19mPsZj19ZNhFmuBPTY18mOFM7pi1Qbhwj8wQk4ST1m1oOKCZj4ESyiYGt4lKo4FmqsbQ==, path: /src/multiplayer, tarball: https://codeload.github.com/chrisawad/Tic-Tac-Toe/tar.gz/2bbcbc818d911da6bfd7590dccb96f2b6455c509}
+    version: 1.2.0
     peerDependencies:
       peerjs: ^1.5.5
       qrcode: ^1.5.4
@@ -3339,7 +3339,7 @@ snapshots:
       '@babel/helper-string-parser': 7.29.14
       '@babel/helper-validator-identifier': 7.29.7
 
-  '@chrisawad/multiplayer@https://codeload.github.com/chrisawad/Tic-Tac-Toe/tar.gz/1a57ba80bfa6e3d6fa31951dc7f350963c8d21c9#path:/src/multiplayer(peerjs@1.5.5)(qrcode@1.5.4)':
+  '@chrisawad/multiplayer@https://codeload.github.com/chrisawad/Tic-Tac-Toe/tar.gz/2bbcbc818d911da6bfd7590dccb96f2b6455c509#path:/src/multiplayer(peerjs@1.5.5)(qrcode@1.5.4)':
     dependencies:
       peerjs: 1.5.5
       qrcode: 1.5.4
