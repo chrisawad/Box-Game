@@ -1,3 +1,5 @@
+.quick-board { display: contents; }
+.player-heading .short-name { display: none; }
 .setup-layout {
   display: grid;
   grid-template-columns: minmax(0, 1.08fr) minmax(340px, 0.92fr);
@@ -185,7 +187,7 @@
   gap: 8px;
   margin: 0 0 10px;
 }
-.field-head h3 {
+.field-head :is(h2, h3) {
   font-size: 1.02rem;
   font-weight: 760;
   letter-spacing: -0.025em;

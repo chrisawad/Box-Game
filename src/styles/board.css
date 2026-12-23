@@ -188,11 +188,9 @@
 }
 .horizontal {
   width: var(--cw);
-  height: calc(0.44 * var(--ch));
   transform: translateY(-50%);
 }
 .vertical {
-  width: calc(0.44 * var(--cw));
   height: var(--ch);
   transform: translateX(-50%);
 }
@@ -237,3 +235,12 @@
   font-weight: 650;
   color: var(--muted);
 }
+
+/* Taper the hit areas at shared dots so adjacent moves never compete. */
+.board { --hit: min(calc(100cqw / var(--w)), max(calc(44cqw / var(--w)), clamp(24px, calc(61cqw / var(--w)), 44px))); --half: calc(var(--hit) / 2) }
+.board .edge.horizontal { height: var(--hit); clip-path: polygon(0 50%, var(--half) 0, calc(100% - var(--half)) 0,100% 50%, calc(100% - var(--half)) 100%,var(--half) 100%) }
+.board .edge.vertical { width: var(--hit); clip-path: polygon(50% 0,100% var(--half),100% calc(100% - var(--half)),50% 100%,0 calc(100% - var(--half)),0 var(--half)) }
+.board .horizontal:not(.owned)::before { height: clamp(3px,calc(5.5cqw / var(--w)),5px) }
+.board .vertical:not(.owned)::before { width: clamp(3px,calc(5.5cqw / var(--w)),5px) }
+.board .edge:focus-visible { background: color-mix(in srgb,var(--turn) 25%,transparent) }
+.board .edge:focus-visible:before { box-shadow: 0 0 0 2px #fff }

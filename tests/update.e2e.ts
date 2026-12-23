@@ -16,16 +16,14 @@ async function openWithPendingUpdate(page: Page) {
   const download = page.locator("header").getByRole("button", { name: "Game update available", includeHidden: true });
   const update = page.getByRole("dialog", { name: "Game update ready" });
   await expect(download).toBeVisible();
-  // Honor any install prompt already on screen before showing an update.
   const install = page.getByRole("dialog", { name: "Install Boxes" });
-  const installFirst = await install.isVisible();
-  if (installFirst) await install.getByRole("button", { name: "Not now" }).click();
+  await expect(install).toBeHidden();
   await expect(update.getByRole("button", { name: "Cancel" })).toBeFocused();
   await expect(update).toContainText("Updating will exit any active game");
   await update.getByRole("button", { name: "Cancel" }).click();
   await expect(update).toBeHidden();
   await expect(download).toBeInViewport();
-  if (!installFirst) await install.getByRole("button", { name: "Not now" }).click();
+  await expect(install).toBeHidden();
   return { download, update };
 }
 
@@ -35,7 +33,7 @@ test("cancel preserves the board and confirming a header update exits to setup",
   await page.getByRole("button", { name: "Start game" }).click();
   await page.locator(".edge:enabled").first().click();
   await page.reload();
-  await page.getByRole("button", { name: "Not now" }).click();
+  await expect(page.getByRole("dialog", { name: "Install Boxes" })).toBeHidden();
   await expect(download).toBeVisible();
   await expect(update).toBeHidden();
   await download.click();
@@ -53,13 +51,13 @@ test("cancel preserves the board and confirming a header update exits to setup",
     page.waitForEvent("domcontentloaded"),
     update.getByRole("button", { name: "Update now" }).click(),
   ]);
-  await page.getByRole("button", { name: "Not now" }).click();
+  await expect(page.getByRole("dialog", { name: "Install Boxes" })).toBeHidden();
   await expect(page.getByRole("button", { name: "Start game" })).toBeVisible();
   await expect(page.locator(".edge")).toHaveCount(0);
   await expect(download).toBeHidden();
   expect(await page.evaluate(() => new URL(navigator.serviceWorker.controller!.scriptURL).search)).toBe("");
   await page.reload();
-  await page.getByRole("button", { name: "Not now" }).click();
+  await expect(page.getByRole("dialog", { name: "Install Boxes" })).toBeHidden();
   await expect(page.getByRole("button", { name: "Start game" })).toBeVisible();
 });
 
@@ -72,7 +70,7 @@ test("cancel keeps both players connected and updating tells the opponent you le
   const guest = await browser.newPage({ baseURL });
   try {
     await guest.goto("./?room=" + code);
-    await guest.getByRole("button", { name: "Not now" }).click();
+    await expect(guest.getByRole("dialog", { name: "Install Boxes" })).toBeHidden();
     await guest.getByRole("button", { name: "Join room" }).click();
     await expect(page.locator(".transport")).toHaveText("Connected to opponent", { timeout: 25000 });
     await download.click();
@@ -82,11 +80,11 @@ test("cancel keeps both players connected and updating tells the opponent you le
     await download.click();
     await update.getByRole("button", { name: "Update now" }).click();
     await expect(guest.locator(".turn")).toHaveText("Opponent left");
-    await page.getByRole("button", { name: "Not now" }).click();
+    await expect(page.getByRole("dialog", { name: "Install Boxes" })).toBeHidden();
     await expect(page.getByRole("heading", { name: "Play online" })).toBeVisible();
     await expect(download).toBeHidden();
     await page.reload();
-    await page.getByRole("button", { name: "Not now" }).click();
+    await expect(page.getByRole("dialog", { name: "Install Boxes" })).toBeHidden();
     await expect(page.getByRole("button", { name: "Create private room" })).toBeVisible();
   } finally {
     await guest.close();
@@ -96,7 +94,7 @@ test("cancel keeps both players connected and updating tells the opponent you le
 test("the top bar shows the share icon and label and shares the public game link", async ({ page }) => {
   const publicURL = "https://boxes.chrisawad.com/";
   await page.goto("./?room=ABC234");
-  await page.getByRole("button", { name: "Not now" }).click();
+  await expect(page.getByRole("dialog", { name: "Install Boxes" })).toBeHidden();
   await page.evaluate(() => Object.defineProperty(navigator, "share", {
     configurable: true,
     value: async (data: ShareData) => {

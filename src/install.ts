@@ -52,8 +52,6 @@ export function setupInstall(
     installApiFailed = false,
     busy = false,
     revision = 0;
-  let shownThisVisit = false;
-  let destinationReady = false;
   let ready = false;
   let visit = 0;
   const hasInstallApi = () => !installApiFailed && typeof nav.install === "function";
@@ -64,9 +62,8 @@ export function setupInstall(
     const showing = dialog.open && dialog.className === "install-dialog";
     if (installed && showing) dialog.close();
     if (installed && (showing || document.activeElement === button)) focusAfterInstall();
-    button.hidden = installed;
+    button.hidden = !ready || installed;
     if (showing && !installed) updateActions();
-    if (ready && destinationReady && !installed && !shownThisVisit && !dialog.open) open();
   };
   const checkRelated = async () => {
     const check = ++revision;
@@ -181,32 +178,25 @@ export function setupInstall(
     updateActions();
     install.autofocus = nativeAvailable();
     dialog.showModal();
-    shownThisVisit = true;
   }
   button.addEventListener("click", open);
-  dialog.addEventListener("close", reflect);
   function startVisit() {
     const current = ++visit;
     ready = false;
-    shownThisVisit = dialog.open && dialog.className === "install-dialog";
-    const offer = () => {
+    const finishCheck = () => {
       if (visit !== current) return;
       ready = true;
       reflect();
     };
     // An embedded browser can leave this lookup pending indefinitely.
-    const deadline = window.setTimeout(offer, 600);
+    const deadline = window.setTimeout(finishCheck, 600);
     void checkRelated().then(() => {
       clearTimeout(deadline);
-      offer();
+      finishCheck();
     });
   }
   startVisit();
   window.addEventListener("pageshow", event => { if (event.persisted) startVisit(); });
-  return () => {
-    destinationReady = true;
-    if (ready) reflect();
-  };
 }
 
 function installSteps(embedded: boolean, url: string) {

@@ -1,16 +1,23 @@
 import { test, expect } from "@playwright/test";
 test("local game, double scoring, reload and rematch", async ({ page }) => {
   await page.goto("./");
-  await page.getByRole("button", { name: "Not now" }).click();
+  await expect(page.getByRole("dialog", { name: "Install Boxes" })).toBeHidden();
   await page.getByRole("button", { name: "Local", exact: true }).click();
   await page.getByLabel("Player 1 initials").fill("AB");
   await page.getByLabel("Player 2 initials").fill("CD");
   const playerOne = page.getByRole("region", { name: "Player 1", exact: true });
   const playerTwo = page.getByRole("region", { name: "Player 2", exact: true });
+  await playerOne.locator("summary").press("Enter");
+  await playerTwo.locator("summary").press("Space");
+  await expect(playerOne.getByRole("radio")).toHaveCount(12);
+  await expect(playerTwo.getByRole("radio")).toHaveCount(12);
   await playerOne.getByRole("radio", { name: "Orange", exact: true }).check();
   await expect(playerTwo.getByRole("radio", { name: "Purple", exact: true })).toBeChecked();
   await playerOne.getByRole("radio", { name: "Teal", exact: true }).check();
-  await expect(playerOne.locator("legend")).toHaveText("Choose colorTeal");
+  await expect(playerOne.locator("summary")).toContainText("Teal");
+  await expect(playerTwo.locator("summary")).toContainText("Purple");
+  await playerOne.locator("summary").press("Enter");
+  await playerTwo.locator("summary").press("Space");
   for (const key of ["columns", "rows"])
     await page
       .getByRole("button", { name: "Fewer " + key })
@@ -23,7 +30,7 @@ test("local game, double scoring, reload and rematch", async ({ page }) => {
   await expect(page.locator(".tile")).toHaveCount(2);
   await expect(page.locator(".score strong").first()).toHaveText("2");
   await page.reload();
-  await page.getByRole("button", { name: "Not now" }).click();
+  await expect(page.getByRole("dialog", { name: "Install Boxes" })).toBeHidden();
   await expect(page.locator(".tile")).toHaveCount(2);
   while (await page.locator(".edge:enabled").count())
     await page.locator(".edge:enabled").first().click();
@@ -32,7 +39,7 @@ test("local game, double scoring, reload and rematch", async ({ page }) => {
   await page.getByRole("button", { name: "View board" }).click();
   await expect(page.locator(".tile")).toHaveCount(4);
   await page.reload();
-  await page.getByRole("button", { name: "Not now" }).click();
+  await expect(page.getByRole("dialog", { name: "Install Boxes" })).toBeHidden();
   await expect(page.getByRole("dialog")).not.toBeVisible();
   await page.getByRole("button", { name: "Play again" }).click();
   await expect(page.locator(".edge:enabled")).toHaveCount(12);
@@ -56,6 +63,8 @@ test("computer responds, local match resumes offline, and installation respects 
   });
   await page.goto("./");
   const offer = page.getByRole("dialog", { name: "Install Boxes" });
+  await expect(offer).toBeHidden();
+  await page.locator("header #install").click();
   await offer.getByRole("button", { name: "Install app" }).click();
   await expect(offer).toBeHidden();
   await expect(page.getByRole("button", { name: "Install Boxes" })).toBeHidden();
@@ -70,18 +79,18 @@ test("computer responds, local match resumes offline, and installation respects 
     await navigator.serviceWorker.ready;
   });
   await page.reload();
-  await page.getByRole("button", { name: "Not now" }).click();
+  await expect(page.getByRole("dialog", { name: "Install Boxes" })).toBeHidden();
   await page.waitForFunction(() => Boolean(navigator.serviceWorker.controller));
   await context.setOffline(true);
   await page.reload();
-  await page.getByRole("button", { name: "Not now" }).click();
+  await expect(page.getByRole("dialog", { name: "Install Boxes" })).toBeHidden();
   await expect(page.locator(".edge.owned")).toHaveCount(2);
   await page.locator(".edge:enabled").first().click();
   await expect(page.locator(".edge.owned")).toHaveCount(4);
 });
 test("install guidance, help and a rectangular game", async ({ page }) => {
   await page.goto("./");
-  await page.getByRole("button", { name: "Not now" }).click();
+  await expect(page.getByRole("dialog", { name: "Install Boxes" })).toBeHidden();
   await page.getByRole("button", { name: "How to play", exact: true }).click();
   await expect(page.getByRole("dialog")).toContainText("fourth side");
   await page.getByRole("button", { name: "Got it" }).click();

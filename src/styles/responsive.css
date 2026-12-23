@@ -280,3 +280,177 @@
     }
   }
 }
+
+header nav #install { display: flex; min-height: 44px; justify-content: center; gap: 7px; align-items: center; font-weight: 650; font-size: .95rem; width: auto; min-width: 90px; padding-inline: 10px; color: #ddc9ff; background: #382e4f; border: 1px solid #76669a }
+.setup-layout #settings { padding: clamp(14px,2.1vw,28px) }
+#settings h2 { font-size: clamp(1.8rem,2.7vw,2.5rem); margin-block-end: 14px }
+#settings .player-card { position: relative; padding: 10px 12px }
+#settings .player-heading { margin: 0; padding-right: 128px; min-height: 44px; gap: 6px }
+.player-card .color-options summary { display: flex; align-items: center; gap: 7px; position: absolute; top: 10px; right: 10px; padding: 6px 9px; cursor: pointer; border-radius: 10px; min-height: 44px; min-width: 112px; font-size: .92rem; background: var(--panel); font-weight: 650; border: 1px solid var(--line) }
+.player-card .color-options summary i { background: var(--tone); width: 18px; height: 18px; border-radius: 50%; flex-shrink: 0 }
+.player-card .color-options summary::after { content: ''; display: block; transform: rotate(45deg); border: solid var(--muted); border-width: 0 2px 2px 0; width: 7px; height: 7px; margin-inline-start: auto; margin-block-end: 3px }
+.player-card .color-options[open] summary::after { transform: rotate(225deg); margin-block-end: -4px }
+.player-card .color-options[open] summary { border-color: var(--tone) }
+.player-card summary:focus-visible { outline: 3px solid #fff; outline-offset: 2px }
+.player-card .color-options[open] .color-picker { margin-block: 10px 0; border-top: 1px solid var(--line); padding-top: 6px }
+#settings .initials-field input { width: 4rem; min-height: 44px }
+#settings .step button { width: 44px; min-height: 44px }
+#settings .mode-tabs button { min-height: 44px }
+#settings .mode-help { margin: 8px 0 14px }
+#settings .player-list { margin-bottom: 15px }
+#settings .dimensions { margin-bottom: 18px }
+@media (min-width:761px) and (min-height:561px) {
+  #app:has(.setup-layout) #surface { padding-block: 20px }
+  #settings .player-heading h3 { font-size: 1.03rem }
+}
+@media (max-width:760px), (orientation:landscape) and (max-height:560px) {
+  #app:has(.setup-layout) #surface { padding-block: 12px }
+  .setup-layout { gap: 14px }
+  #settings .player-card { padding: 7px 10px }
+  #settings .player-heading { padding-right: 116px }
+  #settings .player-heading h3 { font-size: 1rem }
+  .player-card .color-options summary { top: 7px; right: 8px; min-width: 105px; padding-inline: 8px; font-size: .86rem; gap: 5px }
+  #settings .initials-field { gap: 6px }
+  #settings .initials-field input { width: 3.3rem }
+  #settings .player-list { gap: 8px }
+  #settings .dimensions { margin-block-end: 13px }
+}
+@media (max-width:360px), (orientation:landscape) and (max-height:560px) {
+  #settings .player-heading h3 { font-size: .91rem; white-space: nowrap }
+  #settings .initials-field { font-size: .75rem; gap: 3px }
+  #settings .initials-field input { width: 44px; padding-inline: 5px }
+  #settings .player-card { padding: 3px 6px }
+  .player-card .color-options summary { top: 3px; right: 4px; min-width: 102px; padding-inline: 7px; font-size: .84rem }
+  #settings .player-heading { padding-right: 106px; gap: 3px }
+  #settings h2 { position: absolute; inline-size: 1px; block-size: 1px; clip-path: inset(50%); overflow: hidden }
+}
+@media (max-height:680px) and (orientation:portrait) {
+  #app:has(.setup-layout) #surface { padding-block: 6px 10px }
+  .setup-layout { gap: 8px }
+  .showcase { height: 113px }
+  .hero-copy { padding-left: 11px; width: 57% }
+  .hero-copy h1 { font-size: 1.85rem }
+  .hero-copy p { font-size: .81rem; margin-top: 4px; line-height: 1.25; max-width: 16ch }
+  .art { width: 46% }
+  .setup-layout #settings { padding: 9px }
+  #settings .mode-help { margin: 5px 0 8px; font-size: .83rem }
+  #settings .player-list { gap: 5px; margin-bottom: 8px }
+  #settings .dimensions,#settings .field-head { margin-bottom: 6px }
+  #settings .primary { min-height: 46px }
+}
+@media (orientation:landscape) and (max-height:560px) {
+  #app:has(.setup-layout) { max-width: 920px; padding-inline: max(10px,env(safe-area-inset-left)) max(10px,env(safe-area-inset-right)) }
+  #app:has(.setup-layout) header { min-height: 50px; padding: 2px 0 }
+  #app:has(.setup-layout) header .brand img { width: 30px; height: 30px }
+  #app:has(.setup-layout) #surface { padding-block: 5px 6px }
+  .setup-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(294px,53%); gap: 10px }
+  .quick-board { display: flex; min-width: 0; flex-direction: column; gap: 6px; justify-content: center }
+  .quick-board .board-options { display: grid; gap: 6px }
+  .quick-board .field-head { margin: 0 }
+  .quick-board .dimensions { margin: 0; gap: 5px }
+  .quick-board .step button { width: 44px; min-height: 44px }
+  .quick-board .showcase { flex: 1; min-height: 130px; max-height: 223px; height: auto; display: block; border-radius: 16px }
+  .hero-copy { padding: 0 0 0 10px; width: 57%; position: absolute; left: 0; top: 50%; transform: translateY(-50%) }
+  .hero-copy h1 { font-size: clamp(1.75rem,5.2vw,2.85rem); max-width: 4.4em }
+  .hero-copy p { font-size: .8rem; max-width: 16ch; line-height: 1.28; margin-top: 6px }
+  .art { min-height: 0; position: absolute; inset: 0 -4% 0 auto; width: 52% }
+  .hero-foot { display: none }
+  .setup-layout #settings { padding: 7px 8px 10px; border-radius: 16px }
+  #settings .mode-help { margin: 4px 0 6px; font-size: .83rem }
+  #settings .mode-tabs { padding: 2px }
+  #settings .player-list { gap: 5px; margin-bottom: 7px }
+  #settings .primary { min-height: 44px }
+}
+@media (max-width:450px) {
+  #app { padding-inline: max(10px,env(safe-area-inset-left)) max(10px,env(safe-area-inset-right)) }
+  #app header { min-height: 54px; padding-block: 3px; flex-wrap: wrap }
+  #app header .brand { gap: 5px; font-size: 1.17rem }
+  #app header .brand img { width: 30px; height: 30px }
+  #app header :is(.round,.help-button) { width: 44px; min-height: 44px }
+  #app header nav { gap: 3px }
+  #app header nav :is(#install, .share-button) { min-width: 76px; padding-inline: 6px; gap: 4px; font-size: .9rem; }
+  #app header:has(#update:not([hidden])) nav :is(#install, .share-button) {
+    flex-direction: column; gap: 1px; min-width: 54px; width: 56px;
+    font-size: .8rem; line-height: 1.2; padding: 2px;
+  }
+}
+@media (max-width:405px) {
+  #app header .brand>span { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden }
+}
+.color-options:not([open]) > .color-picker { display: none }
+.score.active { box-shadow: inset 3px 0 var(--ink) }
+@media (max-width:760px) and (orientation:portrait) {
+  #app:has(.match-layout) #surface { padding-block: 8px }
+  .match-layout { gap: 14px }
+  .match-meta:not(:has(.room-actions)) { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 8px; padding: 9px 13px 14px }
+  .match-meta .kicker { grid-row: 1; grid-column: 1 }
+  .match-meta .scores { margin: 0; grid-column: 1/-1; grid-row: 2 }
+  .match-meta .turn { padding: 0; grid-row: 3; grid-column: 1 }
+  .match-meta .match-detail { margin: 0; grid-row: 3; grid-column: 2 }
+  .match-meta .secondary { position: static; grid-row: 1; grid-column: 2; min-height: 44px }
+  .play-area { margin: 3px }
+  .board-shell { width: min(100%,calc((100svh - 270px) * var(--w) / var(--h))); padding: 18px }
+  .progress-row { margin-top: 16px }
+}
+@media (orientation:portrait) and (max-height:620px) {
+  .match-meta { padding: 5px 9px 9px; gap: 6px }
+  .score { padding: 6px 8px }
+  .play-area { margin: 0 4px }
+  .match-layout { gap: 9px }
+  .board-shell { width: min(100%,calc((100svh - 276px) * var(--w) / var(--h))); padding: 16px }
+}
+@media (orientation:landscape) and (max-height:560px) {
+  #app:has(.match-layout) { display: grid; grid-template-columns: clamp(235px,42%,340px) minmax(0,1fr); grid-template-rows: auto minmax(0,1fr); gap: 5px 12px; padding: max(5px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(9px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left)); align-items: center }
+  #app:has(.match-layout) header { flex-wrap: wrap; gap: 4px; align-self: start; padding: 0 0 5px; min-height: 0 }
+  #app:has(.match-layout) .brand { font-size: 1.12rem; gap: 6px }
+  #app:has(.match-layout) .brand img { width: 28px; height: 28px }
+  #app:has(.match-layout) nav { flex-wrap: wrap; margin-inline-start: auto; gap: 3px; width: 100%; justify-content: space-between }
+  #app:has(.match-layout) nav .help-button { padding: 0; min-width: 44px; width: 44px }
+  #app:has(.match-layout) nav .help-button span { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%) }
+  #app:has(.match-layout) nav .share-button { padding-inline: 8px; gap: 4px }
+  #app:has(.match-layout) #surface, .match-layout { display: contents }
+  #app .play-area { grid-column: 2; grid-row: 1/3; display: grid; height: 100%; grid-template-rows: minmax(0,1fr); margin: 0 }
+  #app .board-shell { --rim: 16px }
+  #app:has(.match-layout) footer { grid-column: 1/-1 }
+  #app:has(.match-layout) footer:not(:has(#notice:not(:empty))) { position: absolute }
+  .match-meta { grid-row: 2; grid-column: 1; padding: 10px 12px; max-height: 100% }
+  .match-meta .progress-row { display: flex; gap: 10px; justify-content: space-between; flex-wrap: wrap; margin: 6px 0 3px; font-size: .8rem }
+  .match-meta .turn,.match-meta .match-detail { display: inline-flex; vertical-align: middle }
+  .match-meta .turn { margin-right: 8px }
+  .match-meta .match-detail { font-size: .75rem; gap: 3px }
+
+  /* The connection and Leave room button share the same panel as progress. */
+  .match-meta:has(.room-actions) { padding: 7px 10px; }
+  .match-meta .room-actions { gap: 4px; margin-block-start: 5px; }
+  .match-meta .room-actions .turn { margin: 0; font-size: .92rem; gap: 5px; }
+  .match-meta .leave-room { flex: 0 auto; gap: 4px; min-height: 44px; padding-inline: 7px; font-size: .86rem; }
+  .match-meta:has(.room-actions) .progress-row { gap: 3px 7px; margin-block: 4px 0; }
+}
+@media (orientation:landscape) and (max-height:300px) {
+  #app:has(.match-layout) header .brand { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden }
+}
+@media (max-width:510px) {
+  header:has(#update:not([hidden])) .brand span { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden }
+  #app header:has(#update:not([hidden])) { flex-wrap: wrap }
+}
+@media (max-width:760px), (orientation:landscape) and (max-height:560px) {
+  .match-meta h1 { display: block; position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; margin: 0 }
+}
+@media (max-width:950px), (max-height:560px) {
+  .player-heading .long-name { display: none }
+  .player-heading .short-name { display: inline }
+}
+
+@media (orientation: portrait) and (max-height: 620px) {
+  #app:has(.match-layout) #surface { padding-block: 5px; }
+  .progress-row { margin-top: 12px; }
+}
+@media (orientation: landscape) and (max-height: 560px) and (max-width: 740px) {
+  #app:has(.match-layout) nav :is(#install, .share-button) {
+    display: flex; flex-direction: column; gap: 1px; min-width: 54px; width: 58px;
+    font-size: .8rem; line-height: 1.2; padding: 2px;
+  }
+  #app:has(.match-layout) header:has(#update:not([hidden])) { position: relative; }
+  #app:has(.match-layout) header:has(#update:not([hidden])) .brand { min-height: 44px; }
+  #app:has(.match-layout) #update { position: absolute; top: 0; right: 0; }
+}
