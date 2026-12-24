@@ -6,6 +6,7 @@ import { renderSettings, roomFields } from "./screens/setup";
 import "./style.css";
 import { setupUpdates } from "./update";
 import {
+  colors,
   finished,
   fresh,
   initials,
@@ -140,7 +141,7 @@ app.innerHTML =
   icon("install") +
   '</button><button class="round" id="install" aria-label="Install Boxes" title="Install Boxes" aria-haspopup="dialog" aria-controls="dialog" hidden>' +
   icon("install") +
-  '</button><button class="plain share-button" data-action="share" aria-label="Share" title="Share">' +
+  '<span>Install</span></button><button class="plain share-button" data-action="share" aria-label="Share" title="Share">' +
   icon("share") + '<span>Share</span></button><button class="plain help-button" data-action="help" aria-label="How to play" title="How to play" aria-haspopup="dialog">' +
   icon("help") +
   '<span>How to play</span></button><button class="round" id="sound" data-action="sound"></button></nav></header><section id="surface"></section><footer><span id="notice" role="status"></span></footer>';
@@ -171,7 +172,7 @@ const applyUpdate = setupUpdates({
   app, dialog, modal, close, leaveGame,
   mayOffer: () => !inviteVisit && !peerSave && !working && !room && screen.kind !== "online",
 });
-const installDestinationReady = setupInstall(
+setupInstall(
   $<HTMLButtonElement>("#install"),
   dialog,
   publicGameURL,
@@ -180,8 +181,40 @@ const installDestinationReady = setupInstall(
 function setupOptions() {
   return { prefs, previousMode, roomAction, joinCode, incomingCode };
 }
+// Reuse the same controls on rotation, including the live progress count and focus.
+const compactLandscape = matchMedia("(orientation: landscape) and (max-height: 560px)");
+function arrangeControls() {
+  const short = compactLandscape.matches;
+  const size = app.querySelector<HTMLElement>(".setup-layout .board-options");
+  if (size) {
+    const focused = size.querySelector<HTMLElement>(":focus");
+    // The selector moves from New game to directly under the page title.
+    const previous = size.querySelector(short ? "h3" : "h2");
+    if (previous) {
+      const title = document.createElement(short ? "h2" : "h3");
+      title.textContent = previous.textContent;
+      previous.replaceWith(title);
+    }
+    if (short) $(".quick-board").append(size);
+    else $('[data-action="start"]').before(size);
+    if (focused) focused.focus({ preventScroll: true });
+  }
+  const progress = app.querySelector<HTMLElement>(".progress-row");
+  if (progress) {
+    if (!short) $(".play-area").append(progress);
+    else {
+      const meta = $(".match-meta");
+      meta.insertBefore(progress, meta.querySelector(".primary, .secondary"));
+    }
+  }
+}
+compactLandscape.addEventListener("change", arrangeControls);
+
 function settings() {
+  // A short screen places the size selector alongside the artwork.
+  app.querySelector(".quick-board .board-options")?.remove();
   renderSettings($("#settings"), setupOptions(), savedMatchCode(hasInvite ? incomingCode : undefined));
+  arrangeControls();
   setBusy(working);
 }
 function setBusy(value: boolean) {
@@ -206,11 +239,11 @@ function setup() {
     return;
   }
   $("#surface").innerHTML =
-    '<div class="setup-layout"><div class="showcase"><div class="hero-copy"><h1>Dots <em>&amp;</em> boxes<span>.</span></h1><p>Connect the dots. Close a box to claim it.</p></div><div class="art" aria-hidden="true">' +
+    '<div class="setup-layout"><div class="quick-board"><div class="showcase"><div class="hero-copy"><h1>Dots <em>&amp;</em> boxes<span>.</span></h1><p>Connect the dots. Close a box to claim it.</p></div><div class="art" aria-hidden="true">' +
     fallbackArt() +
     '</div><div class="hero-foot">' +
     icon("grid") +
-    ' <span>Claim the most boxes to win</span></div></div><section id="settings" class="panel" aria-label="Match setup"></section></div>';
+    ' <span>Claim the most boxes to win</span></div></div></div><section id="settings" class="panel" aria-label="Match setup"></section></div>';
   settings();
   const host = $(".art");
   void import("./art")
@@ -224,6 +257,7 @@ function game() {
   artOff?.();
   artOff = undefined;
   renderGame($("#surface"), screen.match, screen.view, focusEdge);
+  arrangeControls();
 }
 function result() {
   const { match, view } = screen;
@@ -400,6 +434,11 @@ async function exit() {
   setup();
   notify("");
 }
+function showColor(side: Side, color: Color) {
+  const label = $("#selected-" + side);
+  label.textContent = color;
+  label.closest<HTMLElement>(".color-options")!.style.setProperty("--tone", colors[color]);
+}
 document.addEventListener("change", (e) => {
   const input = e.target;
   if (!(input instanceof HTMLInputElement)) return;
@@ -419,11 +458,11 @@ document.addEventListener("change", (e) => {
       );
       if (swapped) {
         swapped.checked = true;
-        $("#selected-" + opponent).textContent = previous;
+        showColor(opponent, previous);
       }
     }
     prefs.players[side].color = color;
-    $("#selected-" + side).textContent = color;
+    showColor(side, color);
     persist();
   }
 });
@@ -495,7 +534,13 @@ document.addEventListener("click", async (e) => {
         Math.max(2, prefs.size[k] + Number(step.slice(-2))),
       );
       persist();
+      const focused = document.activeElement === b;
       settings();
+      if (focused) {
+        const target = app.querySelector<HTMLButtonElement>(`[data-step="${step}"]:enabled`)
+          ?? app.querySelector<HTMLButtonElement>(`[data-step^="${k}"]:enabled`);
+        target?.focus({ preventScroll: true });
+      }
       return;
     }
     if (edge && match) {
@@ -635,5 +680,4 @@ if (
   if (peerSave) prefs.mode = "online";
   setup();
 }
-if (peerSave) void online("restore", resumeCode ?? "").then(installDestinationReady);
-else installDestinationReady();
+if (peerSave) void online("restore", resumeCode ?? "");

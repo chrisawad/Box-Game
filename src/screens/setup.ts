@@ -12,7 +12,7 @@ type SetupOptions = {
 
 const modes = { solo: "Solo", local: "Local", online: "Online" };
 const modeHelp = {
-  solo: "Face the computer. Watch for long chains.",
+  solo: "Play the computer. Watch for chains.",
   local: "Two players share one screen and take turns.",
 };
 function playerInput(prefs: Prefs, side: Side) {
@@ -28,14 +28,18 @@ function playerInput(prefs: Prefs, side: Side) {
     </label>`).join("");
   return `<section class="player-card" aria-labelledby="title-${side}">
     <div class="player-heading">
-      <h3 id="title-${side}">${title}</h3>
+      <h3 id="title-${side}">${title === "Your player"
+        ? '<span class="long-name">Your player</span><span class="short-name">You</span>' : title}</h3>
       ${cpu ? "" : `<label class="initials-field" for="${side}">Initials
         <input id="${side}" name="${side}" data-player="${side}" aria-label="${initialsLabel}" value="${esc(player.initials)}" maxlength="6" autocomplete="off" spellcheck="false"></label>`}
     </div>
-    <fieldset class="color-picker">
-      <legend>Choose color<span id="selected-${side}" aria-hidden="true">${player.color}</span></legend>
-      <div class="swatches">${swatches}</div>
-    </fieldset>
+    <details class="color-options" style="--tone:${colors[player.color]}">
+      <summary><i aria-hidden="true"></i><span class="sr">${title} color, </span><span id="selected-${side}">${player.color}</span></summary>
+      <fieldset class="color-picker">
+        <legend>Choose color</legend>
+        <div class="swatches">${swatches}</div>
+      </fieldset>
+    </details>
   </section>`;
 }
 function stepper(prefs: Prefs, key: keyof Size) {
@@ -120,6 +124,6 @@ export function renderSettings(root: HTMLElement, options: SetupOptions, resumeC
     modeHelp[prefs.mode] +
     '</p><div class="player-list">' +
     playerInput(prefs, "Player1") +
-    playerInput(prefs, "Player2") + "</div>" + boardSizeFields(prefs) +
+    playerInput(prefs, "Player2") + '</div><div class="board-options">' + boardSizeFields(prefs) + "</div>" +
     '<button class="primary" data-action="start">' + icon("start") + " Start game</button>";
 }

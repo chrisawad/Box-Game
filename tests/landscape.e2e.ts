@@ -1,9 +1,25 @@
 import { expect, test } from "@playwright/test";
 
+test("rotating setup keeps one size selector, its heading level and focus", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("./");
+  const more = page.getByRole("button", { name: "More columns" });
+  await more.focus();
+  for (const [width, height, level] of [[568, 320, 2], [390, 844, 3]]) {
+    await page.setViewportSize({ width, height });
+    await expect(page.getByRole("heading", { name: "Board size", level })).toBeVisible();
+    await expect(more).toBeFocused();
+    await expect(page.locator(".board-options")).toHaveCount(1);
+    await page.keyboard.press("Enter");
+    await expect(page.locator(".field-head")).toContainText(level === 2 ? "20 boxes" : "24 boxes");
+    await expect(more).toBeFocused();
+  }
+});
+
 test("rotate an active match and play the bottom edge without scrolling", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("./");
-  await page.getByRole("button", { name: "Not now" }).click();
+  await expect(page.getByRole("dialog", { name: "Install Boxes" })).toBeHidden();
   await page.getByRole("button", { name: "Local", exact: true }).click();
   await page.getByRole("button", { name: "Start game" }).click();
   for (const [width, height] of [[844, 390], [667, 375], [568, 320]]) {
@@ -14,6 +30,17 @@ test("rotate an active match and play the bottom edge without scrolling", async 
     expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBeLessThanOrEqual(height);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
   }
+  const hit = await page.locator('[data-edge="h_4_3"]').boundingBox();
+  expect(hit!.height).toBeGreaterThanOrEqual(40);
+  const missed = await page.locator(".edge").evaluateAll(edges => edges.flatMap(edge => {
+    const { x, y, width, height } = edge.getBoundingClientRect();
+    const across = edge.classList.contains("horizontal");
+    const probes = [[0.1, 0.5], [0.9, 0.5], [0.5, 0.12], [0.5, 0.88]];
+    return probes.filter(([along, offset]) => document.elementFromPoint(
+      x + width * (across ? along : offset), y + height * (across ? offset : along),
+    ) !== edge).map(() => edge.getAttribute("data-edge"));
+  }));
+  expect(missed).toEqual([]);
   await page.locator('[data-edge="h_4_3"]').click();
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(page.locator('[data-edge="h_4_3"]')).toHaveClass(/owned/);

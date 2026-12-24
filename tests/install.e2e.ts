@@ -5,6 +5,12 @@ const description = "Keep Boxes on your home screen and play offline after your 
 const installDialog = (page: Page) => page.getByRole("dialog", { name: "Install Boxes" });
 const installIcon = (page: Page) => page.locator("header #install");
 
+async function openInstall(page: Page) {
+  await expect(installIcon(page)).toBeVisible();
+  await expect(installDialog(page)).toBeHidden();
+  await installIcon(page).click();
+}
+
 async function withoutNativeInstall(page: Page) {
   await page.addInitScript(() => {
     Object.defineProperty(navigator, "install", { value: undefined });
@@ -14,11 +20,12 @@ async function withoutNativeInstall(page: Page) {
   });
 }
 
-test("dismiss for this visit, reopen from the icon, and offer again on navigation, reload, Back and a new tab", async ({ page, context, baseURL }) => {
+test("installation is on demand across navigation, reload, Back, and a new tab", async ({ page, context, baseURL }) => {
   await withoutNativeInstall(page);
   await page.goto("./");
   const dialog = installDialog(page);
   const dismiss = () => dialog.getByRole("button", { name: "Not now" }).click();
+  await openInstall(page);
   await expect(dialog.getByText(description, { exact: true })).toBeVisible();
   await expect(dialog.getByText("Open Boxes in Chrome or Edge and choose the install option in the address bar or browser menu.", { exact: true })).toBeVisible();
   await dismiss();
@@ -31,23 +38,29 @@ test("dismiss for this visit, reopen from the icon, and offer again on navigatio
   await expect(dialog.getByText(description, { exact: true })).toBeVisible();
   await dismiss();
   await page.goto("./#from=games-dashboard");
+  await openInstall(page);
   await dismiss();
   await page.reload();
+  await openInstall(page);
   await dismiss();
   await page.goto("about:blank");
   await page.goBack();
+  await openInstall(page);
   await dismiss();
   // Exercise the cached-return path even in runners which disable the back/forward cache.
   await page.evaluate(() => window.dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true })));
+  await openInstall(page);
   await dismiss();
   const tab = await context.newPage();
   await tab.goto(new URL("./", baseURL).href);
+  await openInstall(tab);
   await expect(installDialog(tab)).toBeVisible();
   await tab.close();
   await page.getByRole("button", { name: "Local", exact: true }).click();
   await page.getByRole("button", { name: "Start game" }).click();
   await page.locator(".edge:enabled").first().click();
   await page.reload();
+  await openInstall(page);
   await expect(dialog).toBeVisible();
   await expect(page.locator(".edge.owned")).toHaveCount(1);
   await dismiss();
@@ -55,7 +68,7 @@ test("dismiss for this visit, reopen from the icon, and offer again on navigatio
   await expect(dialog).toBeHidden();
 });
 
-test("an open game dialog defers the invite's install offer until it closes", async ({ page }) => {
+test("an invite never queues installation behind a game dialog", async ({ page }) => {
   await withoutNativeInstall(page);
   await page.addInitScript(() => {
     Object.defineProperty(navigator, "getInstalledRelatedApps", {
@@ -71,7 +84,7 @@ test("an open game dialog defers the invite's install offer until it closes", as
   await page.evaluate(() => window.dispatchEvent(new Event("finish-install-check")));
   await expect(installDialog(page)).toBeHidden();
   await help.getByRole("button", { name: "Got it" }).click();
-  await installDialog(page).getByRole("button", { name: "Not now" }).click();
+  await expect(installDialog(page)).toBeHidden();
   await expect(page.getByLabel("Room code")).toHaveValue("ABC234");
   await page.getByRole("radio", { name: "Host a game" }).check();
   await page.getByRole("radio", { name: "Join a friend" }).check();
@@ -83,6 +96,7 @@ test("a native prompt can be canceled and retried using the same dialog", async 
   await withoutNativeInstall(page);
   await page.goto("./#from=games-dashboard");
   const dialog = installDialog(page);
+  await openInstall(page);
   await expect(dialog).toBeVisible();
   for (const outcome of ["dismissed", "accepted"]) {
     await page.evaluate(outcome => window.dispatchEvent(Object.assign(new Event("beforeinstallprompt", { cancelable: true }), {
@@ -121,6 +135,7 @@ test("native installation stays compact while pending and shows manual help afte
   });
   for (const path of ["./", "./#from=games-dashboard"]) {
     await page.goto(path);
+    await openInstall(page);
     const dialog = installDialog(page);
     const manual = dialog.locator("#install-manually");
     await dialog.getByRole("button", { name: "Install app", exact: true }).click();
@@ -185,6 +200,7 @@ for (const [platform, userAgent, normal, embedded, next] of [
       });
       for (const [path, first] of [["./", normal], ["./#from=games-dashboard", embedded]]) {
         await page.goto(path);
+        await openInstall(page);
         const dialog = installDialog(page);
         await expect(dialog.getByText(description, { exact: true })).toBeVisible();
         await expect(dialog.getByRole("listitem")).toHaveText([first, next]);
@@ -216,6 +232,7 @@ for (const [platform, userAgent, normal, embedded, next] of [
         await page.goto("about:blank");
       }
       await page.goto("./#from=games-dashboard&room=ABC234");
+      await openInstall(page);
       await expect(installDialog(page)).toBeVisible();
       await expect(page.locator("#code")).toHaveValue("ABC234");
       await installDialog(page).getByRole("button", { name: "Not now" }).click();

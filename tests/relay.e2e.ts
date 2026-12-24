@@ -76,7 +76,7 @@ for (const scenario of ["direct", "private relay", "public queue relay", "restor
         });
       }
       await page.goto("./");
-      await page.getByRole("button", { name: "Not now" }).click();
+      await expect(page.getByRole("dialog", { name: "Install Boxes" })).toBeHidden();
       await page.getByRole("button", { name: "Online", exact: true }).click();
       const isPublic = scenario === "public queue relay";
       if (isPublic) await page.getByRole("radio", { name: "Public match" }).check();
@@ -84,7 +84,7 @@ for (const scenario of ["direct", "private relay", "public queue relay", "restor
       const code = await page.locator(".room-code").innerText({ timeout: 25000 });
       expect(requests).toHaveLength(0);
       await guest.goto(isPublic ? "./" : "./#room=" + code);
-      await guest.getByRole("button", { name: "Not now" }).click();
+      await expect(guest.getByRole("dialog", { name: "Install Boxes" })).toBeHidden();
       if (isPublic) {
         await guest.getByRole("button", { name: "Online", exact: true }).click();
         await guest.getByRole("radio", { name: "Public match" }).check();
@@ -104,7 +104,7 @@ for (const scenario of ["direct", "private relay", "public queue relay", "restor
         expect(requests).toHaveLength(0);
         await forceDirectFailure(guest);
         await guest.reload();
-        await guest.getByRole("button", { name: "Not now" }).click();
+        await expect(guest.getByRole("dialog", { name: "Install Boxes" })).toBeHidden();
       }
       if (scenario === "canceled recovery") {
         const verify = guest.getByRole("dialog", { name: "Verify to connect" });
